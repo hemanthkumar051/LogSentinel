@@ -5,6 +5,15 @@ LogSentinel is a Python-based mini Security Operations Center (SOC) monitoring a
 
 It collects Windows Security Event Logs, stores security events in an SQLite database, identifies basic suspicious activities, and displays security information through a Flask web dashboard.
 
+
+## Dashboard Preview
+
+### SOC Dashboard
+![SOC Dashboard](screenshots/dashboard/overview.png)
+
+### Security Events
+![Security Events](screenshots/dashboard/events.png)
+
 ## Features
 
 - Windows Security Event Log collection
