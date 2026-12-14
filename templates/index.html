@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LogSentinel | SOC Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            background: #101827;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: #38bdf8;
+            font-size: 30px;
+        }
+
+        .muted {
+            color: #94a3b8;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .card, .panel {
+            background: #1e293b;
+            padding: 22px;
+            border-radius: 12px;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            margin-bottom: 5px;
+        }
+
+        .card p {
+            color: #94a3b8;
+        }
+
+        .panel {
+            margin-top: 25px;
+            overflow-x: auto;
+        }
+
+        .panel h2 {
+            color: #f8fafc;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #334155;
+            vertical-align: middle;
+            word-break: break-word;
+        }
+
+        th {
+            color: #38bdf8;
+        }
+
+        tr:hover {
+            background: #27364b;
+        }
+
+        .bar-container {
+            width: 100%;
+            background: #334155;
+            height: 9px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .bar {
+            height: 9px;
+            background: #38bdf8;
+            border-radius: 10px;
+        }
+
+        .low {
+            color: #facc15;
+            font-weight: bold;
+        }
+
+        .medium {
+            color: #fb923c;
+            font-weight: bold;
+        }
+
+        .high {
+            color: #f87171;
+            font-weight: bold;
+        }
+
+        .informational {
+            color: #38bdf8;
+            font-weight: bold;
+        }
+
+        .success {
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        .failed {
+            color: #f87171;
+            font-weight: bold;
+        }
+
+        select {
+            padding: 9px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            background: #334155;
+            color: white;
+            cursor: pointer;
+        }
+
+        button {
+            padding: 9px 14px;
+            border-radius: 6px;
+            border: none;
+            margin: 3px;
+            background: #0284c7;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        .search-link {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 12px 18px;
+            background: #0284c7;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+
+        .search-link:hover {
+            background: #0369a1;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 15px;
+            color: #64748b;
+        }
+
+        @media (max-width: 900px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 500px) {
+            body {
+                padding: 12px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 25px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <header>
+        <h1>LogSentinel</h1>
+
+        <p class="muted">
+            Security Operations Center Monitoring Dashboard
+        </p>
+    </header>
+
+    <!-- DASHBOARD STATISTICS -->
+
+    <section class="cards">
+
+        <div class="card">
+            <h2>{{ total_events }}</h2>
+            <p>Total Security Events</p>
+        </div>
+
+        <div class="card">
+            <h2>{{ total_alerts }}</h2>
+            <p>Total Alerts</p>
+        </div>
+
+        <div class="card">
+            <h2>{{ open_alerts }}</h2>
+            <p>Open Alerts</p>
+        </div>
+
+        <div class="card">
+            <h2>{{ high_alerts }}</h2>
+            <p>High Severity Alerts</p>
+        </div>
+
+        <div class="card">
+            <h2 class="success">{{ successful_logins }}</h2>
+            <p>Successful Logins</p>
+        </div>
+
+        <div class="card">
+            <h2 class="failed">{{ failed_logins }}</h2>
+            <p>Failed Logins</p>
+        </div>
+
+    </section>
+
+    <!-- WINDOWS EVENT ANALYSIS -->
+
+    <section class="panel">
+
+        <h2>Windows Event Analysis</h2>
+
+        <p class="muted">
+            Distribution of collected Windows security events.
+        </p>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Event ID</th>
+                    <th>Event Count</th>
+                    <th>Distribution</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% set maximum = event_types[0].total if event_types else 1 %}
+
+                {% for event in event_types %}
+
+                <tr>
+                    <td>{{ event.event_id }}</td>
+                    <td>{{ event.total }}</td>
+                    <td>
+                        <div class="bar-container">
+                            <div class="bar"
+                                style="width: {{ (event.total / maximum * 100)|round(1) }}%">
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </section>
+
+    <!-- RECENT SECURITY EVENTS -->
+
+    <section class="panel">
+
+        <h2>Recent Security Events</h2>
+
+        <p class="muted">
+            Latest 10 events collected from Windows.
+        </p>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Database ID</th>
+                    <th>Event ID</th>
+                    <th>Timestamp</th>
+                    <th>Username</th>
+                    <th>IP Address</th>
+                    <th>Process</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for event in recent_events %}
+
+                <tr>
+                    <td>{{ event.id }}</td>
+                    <td>{{ event.event_id }}</td>
+                    <td>{{ event.timestamp }}</td>
+                    <td>{{ event.username }}</td>
+                    <td>{{ event.ip_address }}</td>
+                    <td>{{ event.process_name }}</td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="6">No security events found.</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        <a href="/events" class="search-link">
+            Search All Events
+        </a>
+
+    </section>
+
+    <!-- ALERT MANAGEMENT -->
+
+    <section class="panel">
+
+        <h2>Alert Management</h2>
+
+        <p class="muted">
+            Review security alerts and update their investigation status.
+        </p>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Alert Type</th>
+                    <th>Severity</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Update Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for alert in recent_alerts %}
+
+                <tr>
+                    <td>{{ alert.id }}</td>
+                    <td>{{ alert.alert_type }}</td>
+
+                    <td class="{{ alert.severity|lower }}">
+                        {{ alert.severity }}
+                    </td>
+
+                    <td>{{ alert.description }}</td>
+                    <td>{{ alert.status }}</td>
+
+                    <td>
+                        <form
+                            action="{{ url_for('update_alert_status', alert_id=alert.id) }}"
+                            method="POST"
+                        >
+
+                            <select name="status" required>
+
+                                <option value="Open"
+                                    {% if alert.status == 'Open' %}selected{% endif %}>
+                                    Open
+                                </option>
+
+                                <option value="Investigating"
+                                    {% if alert.status == 'Investigating' %}selected{% endif %}>
+                                    Investigating
+                                </option>
+
+                                <option value="Resolved"
+                                    {% if alert.status == 'Resolved' %}selected{% endif %}>
+                                    Resolved
+                                </option>
+
+                                <option value="Closed"
+                                    {% if alert.status == 'Closed' %}selected{% endif %}>
+                                    Closed
+                                </option>
+
+                            </select>
+
+                            <button type="submit">Update</button>
+
+                        </form>
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="6">No alerts available.</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </section>
+
+    <footer>
+        <p>LogSentinel | Mini SOC Monitoring System</p>
+        <p>Python | Flask | SQLite | Windows Security Logs</p>
+    </footer>
+
+</body>
+</html>

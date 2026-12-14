@@ -1,0 +1,8 @@
+
+flask
+pandas
+psutil
+python-evtx
+requests
+pytest
+python-dotenv
